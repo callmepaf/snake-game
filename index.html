@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .cell {
+      width: 10px;
+      height: 10px;
+      border: 1px solid black;
+    }
+    .snake {
+      background-color: green;
+    }
+    .food {
+      background-color: red;
+    }
+  </style>
+</head>
+<body class=" flex items-center justify-center min-h-screen bg-amber-500">
+  <div id="game" class="grid border-4 border-black"></div>
+
+  <script>
+    const width = 30; // grid width in cells
+    const height = 20; // grid height in cells
+    const game = document.getElementById('game');
+    game.style.gridTemplateColumns = `repeat(${width}, 10px)`;
+    game.style.gridTemplateRows = `repeat(${height}, 10px)`;
+
+    // Create grid
+    const cells = [];
+    for (let i = 0; i < width * height; i++) {
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      game.appendChild(cell);
+      cells.push(cell);
+    }
+
+    // Snake setup
+    let snake = [2,1,0]; // starting cells (indexes in grid)
+    let direction = 1; // moving right initially
+    let foodIndex = 0;
+    let score = 0;
+    let speed = 200;
+    let interval;
+
+    function startGame() {
+      snake.forEach(index => cells[index].classList.remove('snake'));
+      cells[foodIndex].classList.remove('food');
+      snake = [2,1,0];
+      direction = 1;
+      score = 0;
+      speed = 200;
+      generateFood();
+      snake.forEach(index => cells[index].classList.add('snake'));
+      clearInterval(interval);
+      interval = setInterval(move, speed);
+    }
+
+    function move() {
+      const head = snake[0];
+
+      // Check collisions
+    if (
+    (head % width === width - 1 && direction === 1) ||   // right wall
+    (head % width === 0 && direction === -1) ||          // left wall
+    (head + width >= width * height && direction === width) || // bottom wall
+    (head - width < 0 && direction === -width) ||        // top wall
+    cells[head + direction].classList.contains('snake') // self collision
+) {
+    clearInterval(interval); // stop the game loop
+    alert('Game Over! Score: ' + score); // show score
+    startGame(); // restart game (optional)
+    return; // exit move function
+}
+      const tail = snake.pop();
+      cells[tail].classList.remove('snake');
+      const newHead = head + direction;
+      snake.unshift(newHead);
+
+      // Check for food
+      if (newHead === foodIndex) {
+        cells[foodIndex].classList.remove('food');
+        snake.push(tail);
+        score++;
+        generateFood();
+        clearInterval(interval);
+        speed *= 0.9; // increase speed
+        interval = setInterval(move, speed);
+      }
+
+      cells[newHead].classList.add('snake');
+    }
+
+    function generateFood() {
+      do {
+        foodIndex = Math.floor(Math.random() * cells.length);
+      } while (cells[foodIndex].classList.contains('snake'));
+      cells[foodIndex].classList.add('food');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp' && direction !== width) direction = -width;
+      else if (e.key === 'ArrowDown' && direction !== -width) direction = width;
+      else if (e.key === 'ArrowLeft' && direction !== 1) direction = -1;
+      else if (e.key === 'ArrowRight' && direction !== -1) direction = 1;
+    });
+
+    startGame();
+  </script>
